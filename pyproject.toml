@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexo-ssh"
+version = "0.1.0"
+description = "Terminal SSH server manager by group and alias"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+  { name = "Nexo" }
+]
+keywords = ["ssh", "terminal", "cli", "server", "tui"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Environment :: Console",
+  "Intended Audience :: System Administrators",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Systems Administration",
+  "Topic :: Terminals",
+]
+
+[project.scripts]
+nexo = "nexo_ssh.cli:main"
+
+[tool.setuptools]
+packages = ["nexo_ssh"]
