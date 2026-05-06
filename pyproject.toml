@@ -24,6 +24,11 @@ classifiers = [
   "Topic :: Terminals",
 ]
 
+[project.urls]
+Homepage = "https://github.com/mohsen-farahani/nexo"
+Repository = "https://github.com/mohsen-farahani/nexo"
+Issues = "https://github.com/mohsen-farahani/nexo/issues"
+
 [project.scripts]
 nexo = "nexo_ssh.cli:main"
 

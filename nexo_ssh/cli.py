@@ -265,6 +265,15 @@ def cmd_set_default_group(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_add_group(args: argparse.Namespace) -> int:
+    group = args.group.strip()
+    if not SAFE_NAME_PATTERN.fullmatch(group):
+        print("Group may only contain letters, numbers, dot, dash, and underscore.", file=sys.stderr)
+        return 1
+    print(f"Group '{group}' is ready to use.")
+    return 0
+
+
 def draw_header(stdscr: curses.window, subtitle: str) -> None:
     height, width = stdscr.getmaxyx()
     safe_addstr(stdscr, 0, 2, "●", curses.color_pair(2) | curses.A_BOLD)
@@ -367,19 +376,10 @@ def draw_input_field(
     display = value if value else hint
     display_style = field_style if value else curses.color_pair(4)
     safe_addstr(stdscr, y + 2, x + 2, display, display_style)
-
-
-def draw_progress_bar(stdscr: curses.window, y: int, x: int, width: int, current: int, total: int) -> None:
-    if total <= 0 or width < 10:
-        return
-    filled = max(0, min(width - 2, int(((current + 1) / total) * (width - 2))))
-    bar = "█" * filled + "░" * ((width - 2) - filled)
-    draw_box(stdscr, y, x, width, 3, "Progress", curses.color_pair(6))
-    safe_addstr(stdscr, y + 1, x + 1, bar, curses.color_pair(7) | curses.A_BOLD)
-
+    
 
 def draw_summary_card(stdscr: curses.window, y: int, x: int, width: int, form: dict[str, str], state: AppState) -> None:
-    draw_box(stdscr, y, x, width, 11, "Connection Summary", curses.color_pair(7))
+    draw_box(stdscr, y, x, width, 9, "Quick Preview", curses.color_pair(7))
     group = normalize_group(form["group"], state)
     alias = form["alias"] or "not-set"
     user = form["user"] or "user"
@@ -390,11 +390,11 @@ def draw_summary_card(stdscr: curses.window, y: int, x: int, width: int, form: d
         f"Group   : {group}",
         f"Target  : {user}@{host}",
         f"Port    : {port}",
-        f"Command : ssh -p {port} {user}@{host}",
     ]
     for idx, line in enumerate(lines):
-        style = curses.color_pair(2) | curses.A_BOLD if idx == 4 else curses.color_pair(5)
+        style = curses.color_pair(5)
         safe_addstr(stdscr, y + 2 + idx, x + 2, line, style)
+    safe_addstr(stdscr, y + 6, x + 2, f"ssh -p {port} {user}@{host}", curses.color_pair(2) | curses.A_BOLD)
 
 
 def draw_status_banner(stdscr: curses.window, y: int, x: int, width: int, text: str, is_error: bool = False) -> None:
@@ -478,7 +478,7 @@ def run_add_form(stdscr: curses.window) -> int:
         "host": "",
         "port": "22",
     }
-    field_order = ["group", "alias", "user", "host", "port", "save"]
+    field_order = ["group", "alias", "user", "host", "port"]
     labels = {
         "group": "Group",
         "alias": "Alias",
@@ -494,36 +494,37 @@ def run_add_form(stdscr: curses.window) -> int:
         "port": "default: 22",
     }
     active = 0
-    status = "Fill the fields and press Save"
+    status = "Type directly in the active field • Ctrl+S saves"
     status_error = False
 
     while True:
         stdscr.clear()
         height, width = stdscr.getmaxyx()
-        left_x = 3
-        form_width = max(46, min(52, width // 2))
-        right_x = left_x + form_width + 2
-        right_width = max(28, width - right_x - 3)
+        form_width = min(70, max(54, width - 8))
+        form_x = max(2, (width - form_width) // 2)
 
-        draw_header(stdscr, "Craft a new SSH profile with a cleaner premium flow")
-        draw_box(stdscr, 4, left_x, form_width, 21, "Add SSH Server", curses.color_pair(6))
-        safe_addstr(stdscr, 6, left_x + 2, "Press Enter on each field to edit or choose.", curses.color_pair(3))
-        draw_progress_bar(stdscr, 7, right_x, right_width, active if active < 5 else 4, 5)
+        draw_header(stdscr, "Simple and fast server setup")
+        draw_box(stdscr, 4, form_x, form_width, 24, "Add SSH Server", curses.color_pair(6))
+        safe_addstr(stdscr, 6, form_x + 2, "Fill the fields here. Enter moves forward, Ctrl+S saves instantly.", curses.color_pair(3))
 
-        draw_input_field(stdscr, 9, left_x + 2, form_width - 4, labels["group"], form["group"], field_order[active] == "group", hints["group"])
-        draw_input_field(stdscr, 13, left_x + 2, form_width - 4, labels["alias"], form["alias"], field_order[active] == "alias", hints["alias"])
-        draw_input_field(stdscr, 17, left_x + 2, form_width - 4, labels["user"], form["user"], field_order[active] == "user", hints["user"])
-        draw_input_field(stdscr, 21, left_x + 2, form_width - 4, labels["host"], form["host"], field_order[active] == "host", hints["host"])
-        draw_input_field(stdscr, 25, left_x + 2, max(22, form_width // 2), labels["port"], form["port"], field_order[active] == "port", hints["port"])
+        draw_input_field(stdscr, 8, form_x + 2, form_width - 4, labels["group"], form["group"], field_order[active] == "group", hints["group"])
+        draw_input_field(stdscr, 12, form_x + 2, form_width - 4, labels["alias"], form["alias"], field_order[active] == "alias", hints["alias"])
+        draw_input_field(stdscr, 16, form_x + 2, form_width - 4, labels["user"], form["user"], field_order[active] == "user", hints["user"])
+        draw_input_field(stdscr, 20, form_x + 2, form_width - 4, labels["host"], form["host"], field_order[active] == "host", hints["host"])
+        draw_input_field(stdscr, 24, form_x + 2, form_width - 4, labels["port"], form["port"], field_order[active] == "port", hints["port"])
 
-        save_style = curses.color_pair(7) | curses.A_BOLD if field_order[active] == "save" else curses.color_pair(5)
-        draw_box(stdscr, 25, left_x + max(24, form_width // 2) + 2, max(18, form_width - max(24, form_width // 2) - 6), 3, "Action", save_style)
-        safe_addstr(stdscr, 26, left_x + max(24, form_width // 2) + 5, "Save Server", save_style)
+        draw_summary_card(stdscr, 29, form_x, form_width, form, state)
+        draw_status_banner(stdscr, 39, form_x, form_width, status, status_error)
 
-        draw_summary_card(stdscr, 10, right_x, right_width, form, state)
-        draw_status_banner(stdscr, 22, right_x, right_width, status, status_error)
-
-        draw_footer(stdscr, "↑/↓ move • Enter edit/select • q cancel")
+        draw_footer(stdscr, "↑/↓ move • type directly • Enter next • Ctrl+S save • q cancel")
+        active_field = field_order[active]
+        if active_field in form:
+            cursor_y = {"group": 10, "alias": 14, "user": 18, "host": 22, "port": 26}[active_field]
+            cursor_x = form_x + 4 + len(form[active_field])
+            stdscr.move(cursor_y, min(form_x + form_width - 3, cursor_x))
+            curses.curs_set(1)
+        else:
+            curses.curs_set(0)
         stdscr.refresh()
 
         key = stdscr.getch()
@@ -533,6 +534,24 @@ def run_add_form(stdscr: curses.window) -> int:
             active = (active + 1) % len(field_order)
         elif key in (27, ord("q")):
             return 0
+        elif key == 19:
+            error = validate_form(form, state)
+            if error:
+                status = error
+                status_error = True
+                continue
+            code = cmd_add(
+                argparse.Namespace(
+                    group=normalize_group(form["group"], state),
+                    alias=form["alias"].strip(),
+                    user=form["user"].strip(),
+                    host=form["host"].strip(),
+                    port=int(form["port"].strip() or "22"),
+                )
+            )
+            status = "Server saved successfully."
+            status_error = False
+            return code
         elif key in (10, 13, curses.KEY_ENTER):
             current = field_order[active]
             if current == "group":
@@ -541,27 +560,21 @@ def run_add_form(stdscr: curses.window) -> int:
                     form["group"] = selected.strip()
                     status = f"Selected group: {form['group']}"
                     status_error = False
-            elif current == "save":
-                error = validate_form(form, state)
-                if error:
-                    status = error
-                    status_error = True
-                    continue
-                return cmd_add(
-                    argparse.Namespace(
-                        group=normalize_group(form["group"], state),
-                        alias=form["alias"].strip(),
-                        user=form["user"].strip(),
-                        host=form["host"].strip(),
-                        port=int(form["port"].strip() or "22"),
-                    )
-                )
             else:
-                new_value = edit_inline_value(stdscr, labels[current], form[current], hints[current])
-                if new_value is not None:
-                    form[current] = new_value
-                    status = f"{labels[current]} updated."
-                    status_error = False
+                active = (active + 1) % len(field_order)
+                status_error = False
+        elif key in (curses.KEY_BACKSPACE, 127, 8):
+            current = field_order[active]
+            if current in form and current != "group":
+                form[current] = form[current][:-1]
+                status = f"{labels[current]} updated."
+                status_error = False
+        elif 32 <= key <= 126:
+            current = field_order[active]
+            if current in form and current != "group":
+                form[current] += chr(key)
+                status = f"{labels[current]} updated."
+                status_error = False
 
 
 def interactive_menu(
@@ -703,9 +716,9 @@ def browse_groups(stdscr: curses.window, state: AppState) -> int:
 
 def server_menu(stdscr: curses.window, state: AppState) -> int:
     items = [
-        "Add Server",
         "Show All Servers",
         "Show Servers By Group",
+        "Add Server",
         "Back",
     ]
     while True:
@@ -721,19 +734,20 @@ def server_menu(stdscr: curses.window, state: AppState) -> int:
         if choice is None or choice == 3:
             return 0
         if choice == 0:
-            return cmd_add_interactive(argparse.Namespace())
-        if choice == 1:
             code = browse_servers(stdscr, state, None)
             if code != 0:
                 return code
-        elif choice == 2:
+        elif choice == 1:
             return browse_groups(stdscr, state)
+        elif choice == 2:
+            return cmd_add_interactive(argparse.Namespace())
 
 
 def group_menu(stdscr: curses.window, state: AppState) -> int:
     items = [
         "Show Groups",
         "Browse Group Servers",
+        "Add Group",
         f"Set Default Group ({state.default_group})",
         "Back",
     ]
@@ -747,13 +761,18 @@ def group_menu(stdscr: curses.window, state: AppState) -> int:
             top_y=18,
             state=state,
         )
-        if choice is None or choice == 3:
+        if choice is None or choice == 4:
             return 0
         if choice == 0:
             return browse_groups(stdscr, state)
         if choice == 1:
             return browse_groups(stdscr, state)
         if choice == 2:
+            group = edit_inline_value(stdscr, "New Group", "", "Type new group")
+            if group:
+                return cmd_add_group(argparse.Namespace(group=group))
+            return 0
+        if choice == 3:
             group = edit_inline_value(stdscr, "Default Group", state.default_group, "Type default group")
             if group:
                 return cmd_set_default_group(argparse.Namespace(group=group))

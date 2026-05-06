@@ -1,5 +1,8 @@
 # Nexo SSH
 
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![GitHub Repo](https://img.shields.io/badge/github-mohsen--farahani%2Fnexo-black.svg)](https://github.com/mohsen-farahani/nexo)
+
 Elegant terminal access for SSH servers with a keyboard-driven interface.
 
 ## Goal
@@ -19,6 +22,21 @@ experience around SSH without exposing implementation details to end users.
 - Direct connect from the UI
 - Clean local storage for server definitions
 - Default group support for faster setup
+
+## Main Menus
+
+### Server
+
+- Show all servers
+- Show servers by group
+- Add server
+
+### Group
+
+- Show groups
+- Browse group servers
+- Add group
+- Set default group
 
 ## Preview
 
@@ -49,13 +67,13 @@ Preview asset: `assets/preview.txt:1`
 ### macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yourname/nexo-ssh/main/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/mohsen-farahani/nexo/main/install/install.sh | bash
 ```
 
 ### Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yourname/nexo-ssh/main/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/mohsen-farahani/nexo/main/install/install.sh | bash
 ```
 
 After installation:

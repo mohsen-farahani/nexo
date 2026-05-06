@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-REPO_URL="${NEXO_REPO_URL:-https://github.com/yourname/nexo-ssh.git}"
+REPO_URL="${NEXO_REPO_URL:-https://github.com/mohsen-farahani/nexo.git}"
 INSTALL_DIR="${HOME}/.local/share/nexo"
 BIN_DIR="${HOME}/.local/bin"
 
@@ -49,4 +49,3 @@ Then run:
   nexo
 
 EOF
-
